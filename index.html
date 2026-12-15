@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Оливье: салат с доставкой</title>
+    <meta name="description" content="Шесть рецептов оливье: порцией, салатником или тазиком на новогодний стол.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l13 7-13 7L3 9z' fill='%23FBC1BA'/%3E%3Cpath d='M3 9l13 7v14L3 23z' fill='%23EF9A95'/%3E%3Cpath d='M29 9l-13 7v14l13-7z' fill='%23C96A69'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Golos+Text:wght@400;500;700&display=swap">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <a class="skip-link" href="#menu">К меню</a>
+
+    <header class="header">
+        <a class="logo" href="#top">Оливье</a>
+        <button class="button cart-button" type="button" id="cart-button">
+            Корзина <span class="cart-count" id="cart-count"></span>
+        </button>
+    </header>
+
+    <main id="top">
+        <section class="hero">
+            <div class="hero-text">
+                <h1>Оливье уже нарезан</h1>
+                <p>Шесть рецептов, от классики с «Докторской» до постного с грибами. Привезём порцию на обед или тазик на новогодний стол.</p>
+                <a class="button button-large" href="#menu">Выбрать салат</a>
+            </div>
+            <div class="hero-salad" id="hero-salad" role="img" aria-label="Эмалированный тазик, полный оливье"></div>
+        </section>
+
+        <section class="menu" id="menu" aria-labelledby="menu-title">
+            <div class="menu-head">
+                <h2 id="menu-title">Меню</h2>
+                <p>Порции хватает одному, салатника четверым, тазика всей родне.</p>
+            </div>
+            <div class="menu-grid" id="menu-grid"></div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p class="logo">Оливье</p>
+        <p>Это демонстрационный магазин. Цены условные, заказы никуда не отправляются.</p>
+    </footer>
+
+    <dialog class="cart" id="cart" aria-labelledby="cart-title">
+        <div class="cart-head">
+            <h2 id="cart-title" tabindex="-1">Корзина</h2>
+            <button class="cart-close" type="button" id="cart-close" aria-label="Закрыть корзину">×</button>
+        </div>
+
+        <div id="cart-empty">
+            <p>Здесь пока пусто. Выберите рецепт и размер в меню.</p>
+            <button class="button" type="button" data-close-cart>Вернуться в меню</button>
+        </div>
+
+        <div id="cart-full">
+            <ul class="cart-lines" id="cart-lines"></ul>
+            <p class="cart-total">Итого <strong id="cart-total"></strong></p>
+
+            <form class="order" id="order-form" novalidate>
+                <h3>Куда и когда привезти</h3>
+                <p class="order-note">Это демо: данные останутся на этой странице, платить не нужно.</p>
+                <div class="field">
+                    <label for="order-name">Имя</label>
+                    <input id="order-name" name="name" autocomplete="name" aria-describedby="order-name-error">
+                    <p class="field-error" id="order-name-error"></p>
+                </div>
+                <div class="field">
+                    <label for="order-phone">Телефон</label>
+                    <input id="order-phone" name="phone" type="tel" autocomplete="tel" aria-describedby="order-phone-error">
+                    <p class="field-error" id="order-phone-error"></p>
+                </div>
+                <div class="field">
+                    <label for="order-address">Адрес</label>
+                    <input id="order-address" name="address" autocomplete="street-address" aria-describedby="order-address-error">
+                    <p class="field-error" id="order-address-error"></p>
+                </div>
+                <div class="field">
+                    <label for="order-date">День доставки</label>
+                    <input id="order-date" name="date" type="date" aria-describedby="order-date-error">
+                    <p class="field-error" id="order-date-error"></p>
+                </div>
+                <button class="button button-large" type="submit">Заказать</button>
+            </form>
+        </div>
+
+        <div id="cart-done" hidden>
+            <p class="done-title">Заказ собран</p>
+            <p id="done-text"></p>
+            <p>Но это демо, поэтому он никуда не отправлен и платить не нужно.</p>
+            <button class="button" type="button" data-close-cart>Вернуться в меню</button>
+        </div>
+    </dialog>
+
+    <p class="visually-hidden" id="announcement" role="status"></p>
+
+    <script src="js/recipes.js"></script>
+    <script src="js/salad.js"></script>
+    <script src="js/cart.js"></script>
+    <script src="js/order.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
