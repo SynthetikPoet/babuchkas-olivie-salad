@@ -3,6 +3,11 @@
 const DEFAULT_SIZE_ID = 'bowl';
 const CART_STORAGE_KEY = 'olivie-cart';
 
+// How far an arrow key moves the big salad, in the units of the drawings: to the right and down.
+const KEY_MOVES = { ArrowLeft: [-34, 0], ArrowRight: [34, 0], ArrowUp: [0, -17], ArrowDown: [0, 17] };
+// A hand that rests this long before letting go wants the salad to stay where it is.
+const REST_MILLISECONDS = 80;
+
 const getElement = id => document.getElementById(id);
 const priceFormat = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 });
 const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
@@ -10,6 +15,107 @@ const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'lo
 const cartDialog = getElement('cart');
 const orderForm = getElement('order-form');
 let cart = loadCart();
+
+/* ---------- the big salad ---------- */
+
+// A 3D model that the visitor can turn. Where the browser can't show it, the drawing takes its place.
+function showBigSalad() {
+    const heroSalad = getElement('hero-salad');
+    const canvas = getElement('hero-canvas');
+    const classic = findRecipe('classic');
+    const showDrawing = () => {
+        heroSalad.innerHTML = drawSalad(classic, 'basin');
+        heroSalad.removeAttribute('tabindex');
+    };
+
+    try {
+        const model = buildSaladModel(classic);
+        letSaladTurn(heroSalad, createRenderer(canvas, model), model.duration);
+        canvas.addEventListener('webglcontextlost', showDrawing);
+    } catch (error) {
+        console.warn(error);
+        showDrawing();
+    }
+}
+
+function letSaladTurn(heroSalad, renderer, duration) {
+    const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hint = getElement('hero-hint');
+    let view = isCalm ? getStartView() : getOpeningView();
+    let time = isCalm ? duration : 0;
+    let drag = null;
+    let frame = 0;
+    let lastFrameTime = null;
+
+    // draws only while something moves.
+    const requestFrame = () => { frame ||= requestAnimationFrame(drawFrame); };
+    const drawFrame = now => {
+        const seconds = lastFrameTime === null ? 0 : (now - lastFrameTime) / 1000;
+        time += seconds;
+        if (!drag)
+            view = spinView(view, seconds);
+        renderer.draw(view, time);
+
+        const isMoving = time < duration || (!drag && view.spin !== 0);
+        frame = 0;
+        lastFrameTime = isMoving ? now : null;
+        if (isMoving)
+            requestFrame();
+    };
+    const turn = (distanceX, distanceY) => {
+        view = turnView(view, distanceX, distanceY);
+        hint.hidden = true;
+        requestFrame();
+    };
+
+    heroSalad.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0)
+            return;
+        heroSalad.setPointerCapture(event.pointerId);
+        view = { ...view, spin: 0 };
+        drag = { x: event.clientX, y: event.clientY, time: event.timeStamp };
+    });
+    heroSalad.addEventListener('pointermove', event => {
+        if (!drag || !event.isPrimary)
+            return;
+        const distanceX = event.clientX - drag.x;
+        const distanceY = event.clientY - drag.y;
+        // a finger that starts up or down scrolls the page.
+        if (event.pointerType === 'touch' && !drag.isTurning && Math.abs(distanceX) <= Math.abs(distanceY))
+            return;
+
+        const unitsPerPixel = VIEW_WIDTH / heroSalad.clientWidth;
+        const oldYaw = view.yaw;
+        turn(distanceX * unitsPerPixel, distanceY * unitsPerPixel);
+
+        // the spin that goes on after the hand lets go.
+        const seconds = Math.max(event.timeStamp - drag.time, 8) / 1000;
+        view.spin = (view.yaw - oldYaw) / seconds;
+        drag = { x: event.clientX, y: event.clientY, time: event.timeStamp, isTurning: true };
+    });
+    const letGo = event => {
+        if (!drag || !event.isPrimary)
+            return;
+        if (isCalm || event.timeStamp - drag.time > REST_MILLISECONDS)
+            view = { ...view, spin: 0 };
+        drag = null;
+        requestFrame();
+    };
+    heroSalad.addEventListener('pointerup', letGo);
+    heroSalad.addEventListener('pointercancel', letGo);
+
+    heroSalad.tabIndex = 0;
+    heroSalad.addEventListener('keydown', event => {
+        const move = KEY_MOVES[event.key];
+        if (!move || event.altKey || event.ctrlKey || event.metaKey)
+            return;
+        event.preventDefault();
+        turn(...move);
+    });
+
+    // it also calls back once at the start, and that draws the first frame.
+    new ResizeObserver(requestFrame).observe(heroSalad);
+}
 
 /* ---------- menu ---------- */
 
@@ -153,7 +259,7 @@ function resetOrderForm() {
 
 /* ---------- start ---------- */
 
-getElement('hero-salad').innerHTML = drawSalad(findRecipe('classic'), 'basin');
+showBigSalad();
 getElement('menu-grid').innerHTML = RECIPES.map(renderRecipe).join('');
 resetOrderForm();
 renderCart();

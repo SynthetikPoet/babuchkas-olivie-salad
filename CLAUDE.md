@@ -13,6 +13,8 @@ Run the tests after every change in `js/`. After a visual change, also look at t
 
 - `js/recipes.js`: recipes, ingredient shares, sizes, prices. To add a salad, add an entry here; the menu and the drawing follow.
 - `js/salad.js`: draws the salads. A new ingredient needs an entry in `INGREDIENTS`.
+- `js/model.js`: the big salad of the home page as a 3D model, and how it turns. It reuses the recipe, places and colours of `js/salad.js`. Only cubes, balls and mayonnaise have a 3D shape so far, and the only vessel is the basin. No DOM access, so the tests can load it.
+- `js/renderer.js`: draws the model with WebGL 2, without a library. It touches only the canvas it is given. Without WebGL 2 the page shows the drawing.
 - `js/cart.js`, `js/order.js`: cart and order-form rules. No DOM access, so the tests can load them.
 - `js/app.js`: the only file that touches the page.
 

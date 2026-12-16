@@ -109,6 +109,11 @@ function drawMound(vessel) {
 }
 
 function drawPieces(recipe, vessel, random) {
+    return placePieces(recipe, vessel, random).map(piece => drawPlacedPiece(piece, vessel, random)).join('');
+}
+
+// Where each piece lies on the mound, from the farthest to the nearest.
+function placePieces(recipe, vessel, random) {
     const usableRadius = vessel.radius - PIECE_SIDE * 0.55;
     const reach = Math.ceil(usableRadius / PIECE_SPACING) + 1;
     const pieces = [];
@@ -128,9 +133,7 @@ function drawPieces(recipe, vessel, random) {
     }
 
     const nearness = piece => piece.y * TO_CAMERA[1] + piece.z * TO_CAMERA[2];
-    pieces.sort((a, b) => nearness(a) - nearness(b));
-
-    return pieces.map(piece => drawPlacedPiece(piece, vessel, random)).join('');
+    return pieces.sort((a, b) => nearness(a) - nearness(b));
 }
 
 function drawPlacedPiece({ x, y, z, ingredient }, vessel, random) {
@@ -251,9 +254,14 @@ function drawDill(vessel, random) {
 }
 
 function drawDillSprig(x, y, angle, length, color) {
+    const { stem, needles } = growDillSprig(x, y, angle, length);
+    return `<path d="${toPath(stem)}" stroke="${color}" stroke-width="2.4"/><path d="${needles.map(toPath).join('')}" stroke="${color}" stroke-width="1.3"/>`;
+}
+
+function growDillSprig(x, y, angle, length) {
     const bend = 0.5;
     const stem = [[x, y]];
-    let needles = '';
+    const needles = [];
     const joints = 9;
     for (let i = 1; i <= joints; i++) {
         const direction = angle + bend * (i / joints - 0.5);
@@ -265,11 +273,12 @@ function drawDillSprig(x, y, angle, length, color) {
             if (i < 3)
                 continue;
             const middle = moveFrom(joint, direction + side * 0.7, reach * 0.5);
-            needles += toPath([joint, middle, moveFrom(middle, direction + side * 0.35, reach * 0.6)])
-                + toPath([middle, moveFrom(middle, direction + side * 1.1, reach * 0.4)]);
+            needles.push(
+                [joint, middle, moveFrom(middle, direction + side * 0.35, reach * 0.6)],
+                [middle, moveFrom(middle, direction + side * 1.1, reach * 0.4)]);
         }
     }
-    return `<path d="${toPath(stem)}" stroke="${color}" stroke-width="2.4"/><path d="${needles}" stroke="${color}" stroke-width="1.3"/>`;
+    return { stem, needles };
 }
 
 /* ---------- vessels ---------- */
@@ -278,11 +287,16 @@ function getRimY(vessel) {
     return round(TABLE_Y - vessel.baseRadius * TILT_SIN - vessel.depth * TILT_COS);
 }
 
+// level: 0 is the rim, 1 the base.
+function getWallRadius(vessel, level) {
+    return vessel.baseRadius + (vessel.radius - vessel.baseRadius) * Math.cos(level * Math.PI / 2);
+}
+
 // A point on the outside wall. angle: 0 faces the viewer, -90° is the left side. level: 0 is the rim, 1 the base.
 // Lower down, the wall turns away before 90°, so the angle stops where the viewer stops seeing it.
 function getWallPoint(vessel, angle, level) {
     const flare = vessel.radius - vessel.baseRadius;
-    const radius = vessel.baseRadius + flare * Math.cos(level * Math.PI / 2);
+    const radius = getWallRadius(vessel, level);
     const centerY = getRimY(vessel) + level * vessel.depth * TILT_COS;
 
     const narrowing = flare * Math.PI / 2 * Math.sin(level * Math.PI / 2);
